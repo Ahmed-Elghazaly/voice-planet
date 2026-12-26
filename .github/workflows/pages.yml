@@ -1,7 +1,7 @@
-name: Deploy to GitHub Pages
+name: Publish the live site
 
-# GitHub Pages serves over https, which is what browsers require for the
-# microphone, so this is the easiest way to try Worldsong on a phone.
+# Builds the site on every push to main and publishes it to the gh-pages
+# branch, which GitHub Pages serves at https://<user>.github.io/<repo>/.
 
 on:
   push:
@@ -9,16 +9,14 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
-  pages: write
-  id-token: write
+  contents: write
 
 concurrency:
   group: pages
   cancel-in-progress: false
 
 jobs:
-  build:
+  publish:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -27,18 +25,17 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      # Relative base, so the site works under https://<user>.github.io/<repo>/.
+      # Relative base, so the site works under a project page's subpath.
       - run: npx tsc && npx vite build --base=./
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: dist
-
-  deploy:
-    needs: build
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - id: deployment
-        uses: actions/deploy-pages@v4
+      - name: Push the build to the gh-pages branch
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          touch dist/.nojekyll
+          cd dist
+          git init -q -b gh-pages
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Publish ${GITHUB_SHA::7}"
+          git push -f "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" gh-pages
