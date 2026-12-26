@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#03040a" />
+    <meta
+      name="description"
+      content="Say a sentence and it grows into a unique 3D planet: mountains from your pitch, oceans from your pauses, colours from your voice."
+    />
+    <!-- Nothing this page loads comes from anywhere else, and nothing it records ever leaves the browser. -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <title>Worldsong · your voice as a planet</title>
+    <meta
+      name="claude:search"
+      content="A voice-to-planet generator: record or type a sentence and it grows into a 3D planet whose mountains follow the pitch, seas fill the pauses and colours come from the voice. Dark space scene with an orbitable globe, a planet passport and a pitch timeline. Generative art, audio visualiser, procedural world builder."
+    />
+    <script type="module" crossorigin src="./assets/index-iOt4ry2D.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-DiVkXAVx.css">
+  </head>
+  <body>
+    <div class="app" id="app" data-state="loading">
+      <header class="topbar">
+        <h1 class="brand">
+          <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+            <circle cx="16" cy="16" r="9" fill="none" stroke="currentColor" stroke-width="2" />
+            <path
+              d="M3 18c4-6 7 6 11 0s7 6 11 0 4-3 4-3"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+            />
+          </svg>
+          Worldsong
+        </h1>
+        <p class="tagline">Say a sentence. Watch it become a world.</p>
+        <button class="ghost-button" id="help-open" type="button" aria-haspopup="dialog">How it works</button>
+      </header>
+
+      <main class="stage" id="stage">
+        <p class="stage-status" id="status" role="status" aria-live="polite">Growing a first world…</p>
+        <div class="recording" id="recording" hidden>
+          <div class="recording-ring" id="recording-ring" aria-hidden="true"></div>
+          <p class="recording-time">
+            <span id="recording-time">0.0</span> s <span class="recording-limit">of 20</span>
+          </p>
+          <p class="recording-hint">Say a sentence or two, with a pause or a question if you like.</p>
+          <button class="primary-button" id="stop" type="button">Stop and grow</button>
+          <button class="ghost-button" id="cancel" type="button">Cancel</button>
+        </div>
+        <p class="no-webgl" id="no-webgl" hidden>
+          Your browser can’t show 3D graphics here, so the planet can’t be drawn, but the analysis below still works.
+        </p>
+      </main>
+
+      <section class="dock" aria-label="Make a planet">
+        <button class="record-button" id="record" type="button" aria-describedby="record-note">
+          <span class="record-dot" aria-hidden="true"></span>
+          <span class="record-label">Record your voice</span>
+        </button>
+        <p class="dock-note" id="record-note">Up to 20 seconds. The recording never leaves your device.</p>
+
+        <form class="demo" id="demo-form" autocomplete="off">
+          <label class="demo-label" for="demo-text">Or let a demo voice say</label>
+          <textarea id="demo-text" rows="2" maxlength="240" spellcheck="true"></textarea>
+          <fieldset class="voices">
+            <legend class="visually-hidden">Demo voice</legend>
+            <div class="voice-options" id="voice-options"></div>
+          </fieldset>
+          <div class="demo-actions">
+            <button class="primary-button" id="speak" type="submit">Speak it</button>
+            <button class="ghost-button" id="shuffle" type="button" title="Try another sentence">
+              Another sentence
+            </button>
+          </div>
+          <p class="dock-note">
+            A synthesised, speech-like voice: it sounds like babble, but its melody and pauses follow your text.
+          </p>
+        </form>
+
+        <label class="file-button">
+          <input type="file" id="file" accept="audio/*,.wav,.mp3,.m4a,.ogg,.flac,.webm" />
+          <span>Open a recording</span>
+        </label>
+      </section>
+
+      <aside class="passport" id="passport" aria-labelledby="planet-name" hidden>
+        <p class="passport-kicker">Planet</p>
+        <h2 class="planet-name" id="planet-name">…</h2>
+        <p class="planet-source" id="planet-source"></p>
+        <dl class="facts" id="facts"></dl>
+        <div class="codes">
+          <p>Recording <code id="recording-code"></code></p>
+          <p>Planet <code id="planet-code"></code></p>
+        </div>
+        <div class="actions">
+          <button class="primary-button" id="replay" type="button">Replay the growth</button>
+          <button class="ghost-button" id="toggle-track" type="button" aria-pressed="true">Voice path</button>
+        </div>
+        <div class="saves" role="group" aria-label="Save">
+          <button class="save-button" id="save-png" type="button">Picture</button>
+          <button class="save-button" id="save-glb" type="button">3D model</button>
+          <button class="save-button" id="save-wav" type="button">Recording</button>
+          <button class="save-button" id="save-json" type="button">Data</button>
+        </div>
+      </aside>
+
+      <section class="timeline" aria-label="Your voice over time">
+        <div class="timeline-legend" aria-hidden="true">
+          <span class="key key-pitch">Pitch → mountains</span>
+          <span class="key key-pause">Pauses → seas</span>
+          <span class="key key-level">Loudness</span>
+          <span class="key key-syllable">Syllables</span>
+          <span class="timeline-readout" id="timeline-readout"></span>
+        </div>
+        <canvas class="timeline-canvas" id="timeline" role="img" aria-label="Recording timeline"></canvas>
+      </section>
+
+      <div class="toasts" id="toasts" aria-live="polite"></div>
+
+      <dialog class="help" id="help" aria-labelledby="help-title">
+        <form method="dialog" class="help-close-form">
+          <button class="ghost-button help-close" aria-label="Close">✕</button>
+        </form>
+        <h2 id="help-title">How your voice becomes a world</h2>
+        <p>
+          Worldsong listens to the whole recording, measures it, and turns each measurement into one feature of the
+          planet. Nothing is random: the same recording always grows the very same planet, down to the last vertex.
+        </p>
+        <table class="mapping">
+          <thead>
+            <tr>
+              <th scope="col">Your voice</th>
+              <th scope="col">How it’s measured</th>
+              <th scope="col">Becomes</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Pitch, moment by moment</td>
+              <td>YIN pitch tracker, every 10 ms</td>
+              <td>A mountain range that winds around the planet, tallest where you were highest</td>
+            </tr>
+            <tr>
+              <td>How much the pitch moves</td>
+              <td>Standard deviation in semitones</td>
+              <td>Overall height of the mountains</td>
+            </tr>
+            <tr>
+              <td>Pauses (silences ≥ 0.2 s)</td>
+              <td>Adaptive level threshold with hysteresis</td>
+              <td>A sea for each pause, sized by its length; ocean share = 10 % + 2 × time paused</td>
+            </tr>
+            <tr>
+              <td>Typical pitch</td>
+              <td>Median of voiced frames</td>
+              <td>Colour of the land, warm for low voices, cool for high</td>
+            </tr>
+            <tr>
+              <td>Brightness</td>
+              <td>Spectral centroid</td>
+              <td>Ice caps and the colour of the seas</td>
+            </tr>
+            <tr>
+              <td>Breathiness</td>
+              <td>Harmonics-to-noise ratio</td>
+              <td>Cloud cover</td>
+            </tr>
+            <tr>
+              <td>Loudness</td>
+              <td>ITU-R BS.1770 (LUFS)</td>
+              <td>Thickness of the atmosphere, and how green the land is</td>
+            </tr>
+            <tr>
+              <td>Speaking rate</td>
+              <td>Syllable nuclei per second</td>
+              <td>Fineness of the terrain</td>
+            </tr>
+            <tr>
+              <td>Loudness changes</td>
+              <td>Spread of 400 ms loudness</td>
+              <td>Roughness of the ground</td>
+            </tr>
+            <tr>
+              <td>Phrases</td>
+              <td>Speech between pauses</td>
+              <td>One moon for each phrase after the first</td>
+            </tr>
+            <tr>
+              <td>A rising ending</td>
+              <td>Final pitch rise ≥ 3 semitones</td>
+              <td>Rings, as if the planet were asking a question</td>
+            </tr>
+          </tbody>
+        </table>
+        <p>
+          Drag to turn the planet, scroll or pinch to zoom. Keys: <kbd>R</kbd> record or stop, <kbd>P</kbd> replay,
+          <kbd>T</kbd> type a sentence, <kbd>S</kbd> save a picture, <kbd>?</kbd> this help.
+        </p>
+        <p class="help-privacy">
+          Everything happens in your browser. Recordings are never uploaded, stored or sent anywhere.
+        </p>
+      </dialog>
+    </div>
+  </body>
+</html>
